@@ -124,6 +124,12 @@ async function processQuery(query) {
       continue;
     }
 
+    if (isCareerNewsUrl(cleanUrl)) {
+      console.log(`  📋 Career-news page (appointment / people-on-the-move) — skipping`);
+      seenUrls.add(cleanUrl);
+      continue;
+    }
+
     // Decide whether this is a LinkedIn /posts, /in/ profile, or event-site page
     const isLinkedInPost = cleanUrl.includes('/posts/') || cleanUrl.includes('/pulse/');
     const isLinkedInProfile = /linkedin\.com\/in\//i.test(cleanUrl);
@@ -344,6 +350,15 @@ async function processQuery(query) {
 function isCatalogedSiteUrl(url) {
   const lower = url.toLowerCase();
   return EVENTS.some(e => e.site && lower.includes(e.site));
+}
+
+// Career-news pages on peoplematters.in / ETHRWorld / similar — appointment
+// announcements, "people on the move", etc. These pages list event names in
+// sidebars/related-content, which the AI was reading as speaking signals.
+// They are NEVER speaking signals; deterministic hard skip before AI spend.
+function isCareerNewsUrl(url) {
+  if (!url) return false;
+  return /\/(news\/appointments|appointments|people-on-the-move|career-moves|movements|news\/movement)\//i.test(url);
 }
 
 // Find the catalogued event this URL belongs to (by organizer site host).

@@ -83,7 +83,16 @@ Return JSON with these fields:
 - "is_speaking_signal": true/false. CRITICAL FIELD.
   - true: the result clearly indicates this person is SPEAKING, on a PANEL, or ATTENDING a specific HR event. Examples: "Excited to speak at TechHR 2026", "Joining the CHRO panel at SHRM India", "See you at PeopleMatters".
   - false: result mentions an event in passing, is a generic recap article, an event organizer's post (not a speaker), a job ad, an unrelated post about HR topics, a "thoughts after attending" post that doesn't tie a specific person to upcoming speaking, or a post where the author is just commenting on the event without being a speaker/attendee themselves.
+  - HARD RULES for false:
+    (a) URL path contains "/appointments/", "/people-on-the-move/", "/career-moves/", or "/movements/" — these are HR career-news pages on peoplematters.in / ETHRWorld / similar. NEVER speaking signals regardless of snippet. Return false.
+    (b) Snippet contains "appointed", "joins as", "named as the new", "takes over as", "elevated to", "steps down", or similar role-transition language — these are career-move announcements. Even when an event name appears later in the snippet, it's almost certainly a related-content sidebar link on the page, NOT a claim that the subject is at the event. Return false.
+    (c) Event names appearing in the snippet WITHOUT an explicit speaking/attending verb-phrase tied to the subject ("speaking at", "joining the panel at", "looking forward to", "attending", "see you at") are decorative — likely sidebar / related-content listings. Return false.
   - The test: would mylynk.ai have a clear personalization hook ("Saw you're speaking at <event> on <topic>") from this? Only true if yes.
+
+  Worked example (appointment article — RECENT FALSE POSITIVE):
+    URL:     ".../news/appointments/ageas-federal-life-insurance-appoints-yash-sinha-as-chro-49826"
+    Snippet: "Ageas Federal Life Insurance appoints Yash Sinha as CHRO. Ria Duneja• Join ... People Matters TechHR India 2026. People Matters BFSI Talent & Tech Summit ..."
+    Correct: is_speaking_signal=false. URL path is /appointments/ → hard rule (a). Snippet leads with "appoints" → hard rule (b). The TechHR / BFSI Summit names that follow are clearly a related-content list on the page, not a claim of attendance.
 
 Critical: company must be a real org NAME, not a description. event_name must reference a real conference, not a generic phrase.`;
 
