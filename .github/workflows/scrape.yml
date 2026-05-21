@@ -1,0 +1,43 @@
+name: HR Events Watcher
+
+on:
+  schedule:
+    # Mondays 04:00 UTC (09:30 IST) — one slot after pain-signal-watcher
+    - cron: '0 4 * * 1'
+  workflow_dispatch: {}
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # we commit seen_urls.json back after each run
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Run scraper
+        env:
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GOOGLE_CREDENTIALS_BASE64: ${{ secrets.GOOGLE_CREDENTIALS_BASE64 }}
+        run: npm start
+
+      - name: Commit updated seen_urls.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ -n "$(git status --porcelain seen_urls.json)" ]]; then
+            git add seen_urls.json
+            git commit -m "chore: update seen_urls.json [skip ci]"
+            git push
+          else
+            echo "No changes to seen_urls.json"
+          fi
