@@ -2,8 +2,9 @@ name: HR Events Watcher
 
 on:
   schedule:
-    # Mondays 04:00 UTC (09:30 IST) — one slot after pain-signal-watcher
-    - cron: '0 4 * * 1'
+    # Mondays 04:27 UTC (09:57 IST). Off the top of the hour on purpose: GitHub
+    # Actions silently skips scheduled runs during top-of-hour load spikes.
+    - cron: '27 4 * * 1'
   workflow_dispatch: {}
 
 jobs:
