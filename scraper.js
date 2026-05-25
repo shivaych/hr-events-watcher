@@ -284,8 +284,20 @@ async function processQuery(query) {
 
     // ── ICP qualification ──
     const icp = qualifyLead(jobTitle || rawHeadline, company || '');
+
+    // Promote: ICP-titled speaker at a BFSI-specific catalogued event (e.g. the
+    // PeopleMatters BFSI summit) should not be silently dropped just because the
+    // brand-list check on their company string failed — the event itself is the
+    // BFSI signal. Surface as Needs Review so a human can sanity-check.
+    if (icp.status === 'Disqualified' && icp.titleMatched && isBfsiSpecificEvent(eventName)) {
+      icp.status = 'Needs Review';
+      if (icp.industry !== 'BFSI') icp.industry = 'BFSI (inferred from event)';
+      icp.notes = `${icp.notes} | Promoted: ICP title at BFSI-specific event "${eventName}"`;
+      console.log(`  🔼 Promoted to Needs Review: ${name} — BFSI event override (${eventName})`);
+    }
+
     if (icp.status === 'Disqualified') {
-      console.log(`  ⛔ Disqualified: ${name} — ${icp.notes.split('|')[0].trim()}`);
+      console.log(`  ⛔ Disqualified: ${name} — ${icp.notes}`);
       seenUrls.add(cleanUrl);
       continue;
     }
@@ -374,6 +386,20 @@ function eventNameInCatalog(name) {
   return EVENTS.some(e =>
     e.name.toLowerCase() === lower ||
     (e.aliases || []).some(a => a.toLowerCase() === lower)
+  );
+}
+
+// Is this event one whose audience is exclusively BFSI (e.g. PeopleMatters BFSI
+// Talent & Tech Summit)? Used to rescue ICP-titled speakers from being silently
+// disqualified when our brand-list check on their company string fails.
+function isBfsiSpecificEvent(name) {
+  if (!name) return false;
+  const lower = name.toLowerCase();
+  return EVENTS.some(e =>
+    e.bfsi === true && (
+      e.name.toLowerCase() === lower ||
+      (e.aliases || []).some(a => a.toLowerCase() === lower)
+    )
   );
 }
 

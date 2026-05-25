@@ -48,6 +48,9 @@ const EVENTS = [
     organizer: 'People Matters',
     site: 'peoplematters.in',
     season: 'rolling',
+    // Event audience is exclusively BFSI HR leaders — speakers should not be
+    // hard-disqualified when the brand-list check on their company string fails.
+    bfsi: true,
   },
   {
     name: 'NHRDN National Conference',

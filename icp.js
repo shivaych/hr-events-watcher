@@ -254,6 +254,8 @@ function qualifyLead(rawTitle, rawCompany) {
     company,
     industry: bfsiResult.isBfsi ? 'BFSI' : 'Unknown - Needs Review',
     notes,
+    titleMatched: titleResult.match,
+    bfsiConfidence: bfsiResult.confidence,
   };
 }
 
