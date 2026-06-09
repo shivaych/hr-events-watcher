@@ -1,0 +1,35 @@
+name: Deploy
+
+# Push to main -> SSH to the server, update code, reload PM2.
+# Scheduling now lives in PM2 (ecosystem.config.js) on the server, NOT here.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-hr-events-watcher
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            APP_DIR="$HOME/apps/hr-events-watcher"
+            cd "$APP_DIR"
+            # Preserve server-local dedup state (seen_urls.json is git-tracked).
+            cp -f seen_urls.json "/tmp/hr_seen.$$" 2>/dev/null || true
+            git fetch origin main
+            git reset --hard origin/main
+            [ -f "/tmp/hr_seen.$$" ] && mv "/tmp/hr_seen.$$" seen_urls.json || true
+            npm ci --include=dev
+            pm2 startOrReload ecosystem.config.js --update-env
+            pm2 save

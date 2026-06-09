@@ -1,10 +1,10 @@
 name: HR Events Watcher
 
 on:
-  schedule:
-    # Mondays 04:27 UTC (09:57 IST). Off the top of the hour on purpose: GitHub
-    # Actions silently skips scheduled runs during top-of-hour load spikes.
-    - cron: '27 4 * * 1'
+  # Scheduling moved to PM2 (cron_restart "27 4 * * 1") on the self-hosted
+  # server. Kept here as manual-only so it can still be triggered from the
+  # Actions tab if needed; the schedule trigger is intentionally removed to
+  # avoid double runs (and double Serper/OpenAI spend).
   workflow_dispatch: {}
 
 jobs:
